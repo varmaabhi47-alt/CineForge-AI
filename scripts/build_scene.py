@@ -8,7 +8,8 @@ with open("output/scene_plan.json", encoding="utf-8") as f:
     plan = json.load(f)
 
 scene = bpy.context.scene
-engine_ids = {item.identifier for item in scene.render.bl_rna.properties["engine"].enum_items}\nscene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in engine_ids else "BLENDER_EEVEE"
+engine_ids = {item.identifier for item in scene.render.bl_rna.properties["engine"].enum_items}
+scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in engine_ids else "BLENDER_EEVEE"
 fps = 24
 duration = int(plan.get("duration", 10))
 shots = plan.get("shots", [])[:6]
