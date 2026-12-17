@@ -65,6 +65,23 @@ scene.world = world
 world.use_nodes = True
 world.node_tree.nodes["Background"].inputs[0].default_value = (.012,.02,.032,1)
 world.node_tree.nodes["Background"].inputs[1].default_value = .32
+# Optional Poly Haven CC0 HDRI integration for natural reflections and ambient light.
+hdri_path = os.path.join("assets", "polyhaven")
+manifest_path = os.path.join(hdri_path, "asset_manifest.json")
+if os.path.exists(manifest_path):
+    try:
+        with open(manifest_path, encoding="utf-8") as manifest_file:
+            hdri_manifest = json.load(manifest_file)
+        image_path = hdri_manifest.get("file", "")
+        if image_path and os.path.exists(image_path):
+            env_node = world.node_tree.nodes.new("ShaderNodeTexEnvironment")
+            env_node.image = bpy.data.images.load(image_path, check_existing=True)
+            background = world.node_tree.nodes.get("Background")
+            world.node_tree.links.new(env_node.outputs["Color"], background.inputs["Color"])
+            background.inputs["Strength"].default_value = .22
+            print("Poly Haven HDRI loaded:", hdri_manifest.get("name", "CC0 environment"))
+    except Exception as exc:
+        print("Poly Haven HDRI unavailable; keeping procedural world:", str(exc))
 
 def aim(obj, target):
     obj.rotation_euler = (Vector(target)-obj.location).to_track_quat("-Z","Y").to_euler()
