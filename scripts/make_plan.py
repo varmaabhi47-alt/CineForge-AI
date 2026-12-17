@@ -25,6 +25,7 @@ FALLBACK = {
     "logline": "A cinematic documentary-style visual journey from mystery to revelation.",
     "visual_style": "grounded cinematic 3D documentary",
     "narration": fallback_narration(),
+    "diagram": None,
     "palette": ["deep teal", "warm amber", "charcoal"],
     "shots": [
         {"name":"Establishing reveal","visual":"A vast atmospheric environment establishes scale and mystery around the subject.","action":"Slow atmospheric movement reveals the location.","camera":"wide push-in","environment":"layered distant silhouettes, atmospheric haze and a detailed ground plane","lighting":"cool dawn light with a warm horizon rim"},
@@ -51,11 +52,23 @@ def clean_plan(raw):
             "lighting": str(shot.get("lighting", "cinematic soft light"))[:200]
         })
     if len(clean) < 4: raise ValueError("not enough valid shots")
+    diagram = raw.get("diagram")
+    clean_diagram = None
+    if isinstance(diagram, dict):
+        nodes = [str(x)[:42] for x in diagram.get("nodes", [])[:4] if str(x).strip()]
+        if len(nodes) >= 2:
+            clean_diagram = {
+                "title": str(diagram.get("title", "The process"))[:70],
+                "nodes": nodes,
+                "start_seconds": max(0, min(float(diagram.get("start_seconds", 3)), DURATION - 1)),
+                "duration_seconds": max(2, min(float(diagram.get("duration_seconds", 5)), DURATION))
+            }
     return {
         "title": str(raw.get("title", "CineForge Film"))[:100],
         "logline": str(raw.get("logline", ""))[:300],
         "visual_style": str(raw.get("visual_style", "cinematic documentary"))[:160],
         "narration": str(raw.get("narration", FALLBACK["narration"]))[:4000],
+        "diagram": clean_diagram,
         "palette": [str(x)[:40] for x in raw.get("palette", FALLBACK["palette"])[:4]],
         "shots": clean,
         "duration": DURATION,
@@ -70,6 +83,7 @@ if key:
         "logline":"one sentence documentary premise",
         "visual_style":"coherent visual direction",
         "narration":"spoken documentary narration, paced for the requested duration, vivid but factual, no stage directions",
+        "diagram": {"title":"short process title","nodes":["first stage","second stage","third stage"],"start_seconds":3,"duration_seconds":5} or null,
         "palette":["three color names"],
         "shots":[
             {"name":"shot title","visual":"specific visible composition","action":"what moves","camera":"camera framing and movement","environment":"specific 3D environment details","lighting":"specific light design"}
@@ -85,6 +99,7 @@ if key:
         "Keep designs feasible with available open-source assets and Blender. " 
         "Write concise, compelling spoken narration for the exact requested duration, around 2.1 words per second. " 
         "Use varied sentence lengths, natural spoken phrasing, a strong hook and a memorable final line. "
+        "Include a diagram only when a scientific mechanism, sequence or causal process genuinely benefits from a clear visual explanation; otherwise set diagram to null. Use 2-4 short node labels and place it during a relevant shot. "
         "Return ONLY valid JSON matching this example structure: " + json.dumps(schema) +
         "\nUser's film idea: " + PROMPT
     )
