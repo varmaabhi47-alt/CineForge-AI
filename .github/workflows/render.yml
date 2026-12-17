@@ -45,6 +45,12 @@ jobs:
         run: |
           python3 -m py_compile scripts/fetch_models.py scripts/create_hyperframes.py scripts/render_diagram.py
           python3 scripts/fetch_models.py
+      - name: Discover documentary footage with item-level rights checks
+        env:
+          PROMPT: ${{ inputs.prompt }}
+        run: |
+          python3 -m py_compile scripts/fetch_footage.py
+          python3 scripts/fetch_footage.py
       - name: Validate Blender scene script and render engine
         run: |
           blender -b --python-expr 'import bpy; source=open("scripts/build_scene.py", encoding="utf-8").read(); compile(source, "scripts/build_scene.py", "exec"); ids={item.identifier for item in bpy.context.scene.render.bl_rna.properties["engine"].enum_items}; engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in ids else "BLENDER_EEVEE"; bpy.context.scene.render.engine=engine; print("Blender compatibility OK:", bpy.app.version_string, engine)'
@@ -90,12 +96,17 @@ jobs:
         run: |
           python3 -m venv .venv
           .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install kokoro-onnx soundfile
+          .venv/bin/pip install kokoro-onnx soundfile scenedetect==0.7.4 opencv-python-headless numpy
       - name: Generate documentary narration with Kokoro
         run: |
           .venv/bin/python -m py_compile scripts/generate_voice.py
           .venv/bin/python scripts/generate_voice.py
           test -s output/narration.wav
+      - name: Build layered sound mix
+        run: |
+          .venv/bin/python -m py_compile scripts/sound_design.py
+          .venv/bin/python scripts/sound_design.py
+          test -s output/sound_mix.wav
       - name: Prepare HyperFrames composition
         run: |
           npx --yes hyperframes init output/hyperframes || echo "HyperFrames scaffold unavailable; fallback composition remains available"
@@ -113,9 +124,13 @@ jobs:
             echo "Final edit rendered by HyperFrames."
           else
             echo "HyperFrames render did not complete; using verified FFmpeg narration composition."
-            ffmpeg -y -i output/cineforge-base.mp4 -i output/narration.wav -filter_complex "[1:a]loudnorm=I=-16:TP=-1.5:LRA=11,apad[a]" -map 0:v:0 -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart output/cineforge-final.mp4
+            ffmpeg -y -i output/cineforge-base.mp4 -i output/sound_mix.wav -filter_complex "[1:a]loudnorm=I=-16:TP=-1.5:LRA=11,apad[a]" -map 0:v:0 -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart output/cineforge-final.mp4
           fi
           test -s output/cineforge-final.mp4
+      - name: Automated shot, motion and audio quality gate
+        run: |
+          .venv/bin/python -m py_compile scripts/quality_control.py
+          .venv/bin/python scripts/quality_control.py
       - name: Validate final video and audio
         run: |
           ffprobe -v error -show_entries stream=codec_type,width,height,sample_rate -of json output/cineforge-final.mp4
@@ -130,5 +145,9 @@ jobs:
             output/voice_manifest.json
             output/model_manifest.json
             output/diagram_manifest.json
+            output/footage_manifest.json
+            output/sound_manifest.json
+            output/quality_report.json
+            output/scene_qc.csv
           if-no-files-found: error
           retention-days: 7
