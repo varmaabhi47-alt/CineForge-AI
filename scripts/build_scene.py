@@ -248,12 +248,7 @@ for i,shot in enumerate(shots):
         light.hide_render=False; light.keyframe_insert(data_path="hide_render",frame=end)
         light.hide_render=True; light.keyframe_insert(data_path="hide_render",frame=min(total_frames,end+1))
 
-# Smooth camera moves within each shot; visibility changes provide the editorial shot cuts.
-for obj in (camera, camera.data):
-    if obj.animation_data and obj.animation_data.action:
-        for fc in obj.animation_data.action.fcurves:
-            for key in fc.keyframe_points:
-                key.interpolation = "BEZIER"
+# Blender's default Bezier interpolation gives each shot a gentle camera move.
 
 scene.view_settings.view_transform = "AgX" if "AgX" in bpy.context.scene.view_settings.bl_rna.properties["view_transform"].enum_items.keys() else "Standard"
 scene.render.image_settings.color_mode="RGB"
