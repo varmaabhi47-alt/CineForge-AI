@@ -26,10 +26,13 @@ jobs:
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
-      - name: Install Blender and FFmpeg
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Blender, FFmpeg and speech dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg libegl1 libgl1
+          sudo apt-get install -y blender ffmpeg libegl1 libgl1 espeak-ng
       - name: Fetch optional Poly Haven CC0 environment asset
         env:
           PROMPT: ${{ inputs.prompt }}
@@ -60,11 +63,46 @@ jobs:
       - name: Verify rendered frames
         run: |
           test -f output/frame_0001.png || { echo "Blender did not produce the expected frame_0001.png"; find output -maxdepth 1 -type f -printf "%f\\n"; exit 1; }
-      - name: Encode MP4
-        run: ffmpeg -y -framerate 24 -i output/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart output/cineforge.mp4
+      - name: Encode Blender animation master
+        run: ffmpeg -y -framerate 24 -i output/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart output/cineforge-base.mp4
+      - name: Install Kokoro ONNX voice engine
+        run: python3 -m pip install --user kokoro-onnx soundfile
+      - name: Generate documentary narration with Kokoro
+        run: |
+          python3 -m py_compile scripts/generate_voice.py
+          python3 scripts/generate_voice.py
+          test -s output/narration.wav
+      - name: Prepare HyperFrames composition
+        run: |
+          npx --yes hyperframes init output/hyperframes
+          python3 -m py_compile scripts/create_hyperframes.py
+          python3 scripts/create_hyperframes.py
+      - name: Render final edit with HyperFrames (FFmpeg narration fallback)
+        run: |
+          set +e
+          (cd output/hyperframes && npx --yes hyperframes render)
+          HF_STATUS=$?
+          set -e
+          RENDERED=$(find output/hyperframes -type f -name '*.mp4' ! -name 'base.mp4' -size +1k | head -n 1)
+          if [ "$HF_STATUS" -eq 0 ] && [ -n "$RENDERED" ]; then
+            cp "$RENDERED" output/cineforge-final.mp4
+            echo "Final edit rendered by HyperFrames."
+          else
+            echo "HyperFrames render did not complete; using verified FFmpeg narration composition."
+            ffmpeg -y -i output/cineforge-base.mp4 -i output/narration.wav -filter_complex "[1:a]loudnorm=I=-16:TP=-1.5:LRA=11[a]" -map 0:v:0 -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart output/cineforge-final.mp4
+          fi
+          test -s output/cineforge-final.mp4
+      - name: Validate final video and audio
+        run: |
+          ffprobe -v error -show_entries stream=codec_type,width,height,sample_rate -of json output/cineforge-final.mp4
+          ffmpeg -v error -i output/cineforge-final.mp4 -f null -
       - uses: actions/upload-artifact@v4
         with:
           name: cineforge-${{ inputs.mode }}-${{ github.run_number }}
-          path: output/cineforge.mp4
+          path: |
+            output/cineforge-final.mp4
+            output/scene_plan.json
+            output/voice_manifest.json
+            output/assets/polyhaven/asset_manifest.json
           if-no-files-found: error
           retention-days: 7
