@@ -30,7 +30,7 @@ for i, shot in enumerate(shots):
         f'<div class="chapter clip" data-start="{start}" data-duration="{length}" '
         f'data-track-index="2"><span>CHAPTER {i+1:02d}</span><b>{label}</b></div>'
     )
-chapters = "\\n".join(overlays)
+chapters = "\n".join(overlays)
 page = f'''<!doctype html>
 <html lang="en">
 <head>
