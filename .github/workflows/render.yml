@@ -45,12 +45,6 @@ jobs:
         run: |
           python3 -m py_compile scripts/fetch_models.py scripts/create_hyperframes.py scripts/render_diagram.py
           python3 scripts/fetch_models.py
-      - name: Discover documentary footage with item-level rights checks
-        env:
-          PROMPT: ${{ inputs.prompt }}
-        run: |
-          python3 -m py_compile scripts/fetch_footage.py
-          python3 scripts/fetch_footage.py
       - name: Validate Blender scene script and render engine
         run: |
           blender -b --python-expr 'import bpy; source=open("scripts/build_scene.py", encoding="utf-8").read(); compile(source, "scripts/build_scene.py", "exec"); ids={item.identifier for item in bpy.context.scene.render.bl_rna.properties["engine"].enum_items}; engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in ids else "BLENDER_EEVEE"; bpy.context.scene.render.engine=engine; print("Blender compatibility OK:", bpy.app.version_string, engine)'
@@ -66,6 +60,12 @@ jobs:
           echo '{}' > output/model_manifest.json
           echo '{}' > output/diagram_manifest.json
           if [ -f assets/polyhaven/model_manifest.json ]; then cp assets/polyhaven/model_manifest.json output/model_manifest.json; fi
+      - name: Discover documentary footage with item-level rights checks
+        env:
+          PROMPT: ${{ inputs.prompt }}
+        run: |
+          python3 -m py_compile scripts/fetch_footage.py
+          python3 scripts/fetch_footage.py
       - name: Render animation
         env:
           MODE: ${{ inputs.mode }}
