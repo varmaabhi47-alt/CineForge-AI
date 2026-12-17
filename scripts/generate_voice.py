@@ -45,11 +45,13 @@ import soundfile as sf
 
 print("Loading Kokoro-82M ONNX voice engine...")
 tts = Kokoro(model_path, voices_path)
+voice_name = os.getenv("KOKORO_VOICE", "bm_george")
+language = "en-gb" if voice_name.startswith("b") else "en-us"
 audio, sample_rate = tts.create(
     narration,
-    voice=os.getenv("KOKORO_VOICE", "af_bella"),
-    speed=float(os.getenv("KOKORO_SPEED", "0.96")),
-    lang="en-us",
+    voice=voice_name,
+    speed=float(os.getenv("KOKORO_SPEED", "0.94")),
+    lang=language,
 )
 if audio is None or len(audio) == 0:
     raise RuntimeError("Kokoro returned empty audio")
@@ -60,7 +62,8 @@ with open("output/voice_manifest.json", "w", encoding="utf-8") as f:
         "model_license": "Apache-2.0",
         "model_source": "https://huggingface.co/hexgrad/Kokoro-82M",
         "runtime_source": "https://github.com/thewh1teagle/kokoro-onnx",
-        "voice": os.getenv("KOKORO_VOICE", "af_bella"),
+        "voice": voice_name,
+        "language": language,
         "sample_rate": sample_rate,
         "duration_seconds": round(len(audio) / sample_rate, 2),
         "narration": narration
