@@ -67,7 +67,7 @@ video{{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}}
 <div id="stage" data-composition-id="cineforge-film" data-start="0" data-width="1920" data-height="1080">
 <video class="clip" data-start="0" data-duration="{duration}" data-track-index="0" src="base.mp4" muted playsinline></video>
 <audio class="clip" data-start="0" data-duration="{duration}" data-track-index="1" src="narration.wav" data-volume="1"></audio>
-{diagram_overlay}\n<div class="shade"></div>
+<div class="shade"></div>\n{diagram_overlay}
 <div class="brand">CINEFORGE DOCUMENTARY</div>
 <h1 class="title clip" data-start="0.35" data-duration="4.4" data-track-index="2">{title}</h1>
 <div class="rule clip" data-start="0.35" data-duration="4.4" data-track-index="2"></div>
