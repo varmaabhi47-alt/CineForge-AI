@@ -165,7 +165,7 @@ shot_frames = [round(i*total_frames/len(shots))+1 for i in range(len(shots))]
 shot_frames.append(total_frames)
 for i,shot in enumerate(shots):
     start=shot_frames[i]; end=max(start+1,shot_frames[i+1])
-    before=set(scene.objects)
+    before_names={o.name for o in scene.objects}
     target=add_subject(shot,i)
     # Build an environment with foreground, midground and distant silhouettes.
     add_cube("Ground plane",(0,0,-.28),(22,22,.45),ground_mat,.02)
@@ -179,7 +179,7 @@ for i,shot in enumerate(shots):
     # Shot-specific foreground framing.
     add_cube("Foreground frame left",(-5,-2,1.3),(.18,.3,2.6),stone_mat,.03)
     add_cube("Foreground frame right",(5,-2,1.0),(.18,.3,2.0),stone_mat,.03)
-    created=[o for o in scene.objects if o not in before and o != camera]
+    created=[o for o in scene.objects if o.name not in before_names and o != camera]
     visibility_keyframes(created,start,end)
     # Subtle subject motion within each shot.
     for obj in created:
@@ -221,12 +221,12 @@ for i,shot in enumerate(shots):
         light.hide_render=False; light.keyframe_insert(data_path="hide_render",frame=end)
         light.hide_render=True; light.keyframe_insert(data_path="hide_render",frame=min(total_frames,end+1))
 
-# Editorial cuts between planned shots, smooth movement inside each shot.
+# Smooth camera moves within each shot; visibility changes provide the editorial shot cuts.
 for obj in (camera, camera.data):
     if obj.animation_data and obj.animation_data.action:
         for fc in obj.animation_data.action.fcurves:
             for key in fc.keyframe_points:
-                key.interpolation = "CONSTANT" if obj is camera and key.co.x in shot_frames else "BEZIER"
+                key.interpolation = "BEZIER"
 
 scene.view_settings.view_transform = "AgX" if "AgX" in bpy.context.scene.view_settings.bl_rna.properties["view_transform"].enum_items.keys() else "Standard"
 scene.render.image_settings.color_mode="RGB"
