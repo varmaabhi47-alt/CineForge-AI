@@ -66,11 +66,14 @@ jobs:
       - name: Encode Blender animation master
         run: ffmpeg -y -framerate 24 -i output/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart output/cineforge-base.mp4
       - name: Install Kokoro ONNX voice engine
-        run: python3 -m pip install --user kokoro-onnx soundfile
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install kokoro-onnx soundfile
       - name: Generate documentary narration with Kokoro
         run: |
-          python3 -m py_compile scripts/generate_voice.py
-          python3 scripts/generate_voice.py
+          .venv/bin/python -m py_compile scripts/generate_voice.py
+          .venv/bin/python scripts/generate_voice.py
           test -s output/narration.wav
       - name: Prepare HyperFrames composition
         run: |
@@ -89,12 +92,13 @@ jobs:
             echo "Final edit rendered by HyperFrames."
           else
             echo "HyperFrames render did not complete; using verified FFmpeg narration composition."
-            ffmpeg -y -i output/cineforge-base.mp4 -i output/narration.wav -filter_complex "[1:a]loudnorm=I=-16:TP=-1.5:LRA=11[a]" -map 0:v:0 -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart output/cineforge-final.mp4
+            ffmpeg -y -i output/cineforge-base.mp4 -i output/narration.wav -filter_complex "[1:a]loudnorm=I=-16:TP=-1.5:LRA=11,apad[a]" -map 0:v:0 -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart output/cineforge-final.mp4
           fi
           test -s output/cineforge-final.mp4
       - name: Validate final video and audio
         run: |
           ffprobe -v error -show_entries stream=codec_type,width,height,sample_rate -of json output/cineforge-final.mp4
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 output/cineforge-final.mp4 | grep -q .
           ffmpeg -v error -i output/cineforge-final.mp4 -f null -
       - uses: actions/upload-artifact@v4
         with:
@@ -103,6 +107,5 @@ jobs:
             output/cineforge-final.mp4
             output/scene_plan.json
             output/voice_manifest.json
-            output/assets/polyhaven/asset_manifest.json
           if-no-files-found: error
           retention-days: 7
