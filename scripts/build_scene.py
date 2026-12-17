@@ -25,8 +25,15 @@ scene.render.filepath = "output/frame_"
 scene.render.image_settings.color_mode = "RGBA"
 scene.render.film_transparent = False
 scene.render.use_file_extension = True
+# Use all CPU cores assigned to the current GitHub runner.
 scene.render.threads_mode = "FIXED"
-scene.render.threads = 2
+scene.render.threads = max(1, int(os.getenv("BLENDER_THREADS", str(os.cpu_count() or 2))))
+# Reduce EEVEE temporal samples for speed without changing final resolution.
+try:
+    if hasattr(scene, "eevee") and hasattr(scene.eevee, "taa_render_samples"):
+        scene.eevee.taa_render_samples = 12 if preview else 32
+except Exception as exc:
+    print("EEVEE sample tuning unavailable; using Blender defaults:", str(exc))
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 
