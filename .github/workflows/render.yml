@@ -1,0 +1,57 @@
+name: CineForge Render
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: Scene description
+        required: true
+        type: string
+      mode:
+        description: Preview or final
+        required: true
+        type: choice
+        options: [preview, final]
+        default: preview
+      duration:
+        description: Duration in seconds
+        required: true
+        type: choice
+        options: ["5","10","15","20","30"]
+        default: "10"
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg
+      - name: Create scene plan
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PROMPT: ${{ inputs.prompt }}
+          DURATION: ${{ inputs.duration }}
+        run: |
+          mkdir -p output
+          python3 scripts/make_plan.py
+      - name: Render animation
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          if [ "$MODE" = "preview" ]; then
+            blender -b -t 2 --python scripts/build_scene.py -- --preview
+          else
+            blender -b -t 2 --python scripts/build_scene.py
+          fi
+      - name: Encode MP4
+        run: ffmpeg -y -framerate 24 -i output/frame_%05d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart output/cineforge.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cineforge-${{ inputs.mode }}-${{ github.run_number }}
+          path: output/cineforge.mp4
+          if-no-files-found: error
+          retention-days: 7
