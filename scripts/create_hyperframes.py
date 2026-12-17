@@ -44,6 +44,25 @@ if os.path.isfile(os.path.join(root, "diagram.mp4")):
         f'data-duration="{diagram_length}" data-track-index="3" '
         f'src="diagram.mp4" muted playsinline></video>'
     )
+# Only assets that passed the rights gate can be placed on the timeline.
+footage_overlay = ""
+manifest_path = "output/footage_manifest.json"
+if os.path.isfile(manifest_path):
+    with open(manifest_path, encoding="utf-8") as mf:
+        footage_items = json.load(mf).get("assets", [])
+    for item in footage_items:
+        if item.get("status") != "approved" or not item.get("local_file") or not os.path.isfile(item["local_file"]):
+            continue
+        footage_dir = os.path.join(root, "footage")
+        os.makedirs(footage_dir, exist_ok=True)
+        filename = os.path.basename(item["local_file"])
+        shutil.copy2(item["local_file"], os.path.join(footage_dir, filename))
+        start = round(duration * 0.36, 2)
+        length = max(1.0, min(3.5, duration - start))
+        footage_overlay = (f'<video class="clip documentary" data-start="{start}" '
+            f'data-duration="{length}" data-track-index="4" src="footage/{html.escape(filename)}" muted playsinline></video>')
+        print("Approved documentary insert:", item.get("title"), "|", item.get("license"))
+        break
 chapters = "\n".join(overlays)
 page = f'''<!doctype html>
 <html lang="en">
