@@ -18,17 +18,25 @@ downloads = {
 }
 
 def download(path, url):
-    if os.path.exists(path) and os.path.getsize(path) > 1024:
+    # Reuse a previously downloaded/cached model instead of fetching it each run.
+    if os.path.exists(path) and os.path.getsize(path) > 1024 * 1024:
+        print("Using cached Kokoro model asset:", os.path.basename(path))
         return
     request = urllib.request.Request(url, headers={"User-Agent": "CineForge-AI/1.0"})
-    with urllib.request.urlopen(request, timeout=180) as response, open(path, "wb") as out:
-        while True:
-            chunk = response.read(1024 * 1024)
-            if not chunk:
-                break
-            out.write(chunk)
-    if os.path.getsize(path) < 1024:
-        raise RuntimeError("Downloaded model asset is unexpectedly small: " + path)
+    temporary = path + ".part"
+    try:
+        with urllib.request.urlopen(request, timeout=180) as response, open(temporary, "wb") as out:
+            while True:
+                chunk = response.read(1024 * 1024)
+                if not chunk:
+                    break
+                out.write(chunk)
+        if os.path.getsize(temporary) < 1024 * 1024:
+            raise RuntimeError("Downloaded model asset is unexpectedly small: " + path)
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.remove(temporary)
 
 with open("output/scene_plan.json", encoding="utf-8") as f:
     plan = json.load(f)
