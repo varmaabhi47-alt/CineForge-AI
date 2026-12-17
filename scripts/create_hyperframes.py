@@ -33,6 +33,16 @@ for i, shot in enumerate(shots):
         f'<div class="chapter clip" data-start="{start}" data-duration="{length}" '
         f'data-track-index="2"><span>CHAPTER {i+1:02d}</span><b>{label}</b></div>'
     )
+diagram = plan.get("diagram") or {}
+diagram_overlay = ""
+if os.path.isfile(os.path.join(root, "diagram.mp4")):
+    diagram_start = max(0, float(diagram.get("start_seconds", 3)))
+    diagram_length = max(1, float(diagram.get("duration_seconds", 5)))
+    diagram_overlay = (
+        f'<video class="clip diagram" data-start="{diagram_start}" '
+        f'data-duration="{diagram_length}" data-track-index="3" '
+        f'src="diagram.mp4" muted playsinline></video>'
+    )
 chapters = "\n".join(overlays)
 page = f'''<!doctype html>
 <html lang="en">
