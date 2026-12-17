@@ -4,6 +4,7 @@ import json, os, re, urllib.parse, urllib.request
 from pathlib import Path
 P=os.getenv("PROMPT","documentary").strip()
 O=Path("assets/footage"); O.mkdir(parents=True,exist_ok=True)
+Path("output").mkdir(parents=True,exist_ok=True)
 MAX=180*1024*1024
 H={"User-Agent":"CineForgeAI/1.0 rights-aware media research"}
 def get(u):
