@@ -34,6 +34,7 @@ jobs:
         env:
           PROMPT: ${{ inputs.prompt }}
         run: |
+          python3 -m py_compile scripts/fetch_assets.py
           python3 scripts/fetch_assets.py
       - name: Validate Blender scene script and render engine
         run: |
