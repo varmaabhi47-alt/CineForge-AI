@@ -10,6 +10,7 @@ os.makedirs(root, exist_ok=True)
 for source, target in [
     ("output/cineforge-base.mp4", os.path.join(root, "base.mp4")),
     ("output/narration.wav", os.path.join(root, "narration.wav")),
+    ("output/sound_mix.wav", os.path.join(root, "sound_mix.wav")),
     ("output/diagram.mp4", os.path.join(root, "diagram.mp4")),
 ]:
     if not os.path.isfile(source):
@@ -66,8 +67,9 @@ video{{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}}
 <body>
 <div id="stage" data-composition-id="cineforge-film" data-start="0" data-width="1920" data-height="1080">
 <video class="clip" data-start="0" data-duration="{duration}" data-track-index="0" src="base.mp4" muted playsinline></video>
-<audio class="clip" data-start="0" data-duration="{duration}" data-track-index="1" src="narration.wav" data-volume="1"></audio>
+<audio class="clip" data-start="0" data-duration="{duration}" data-track-index="1" src="sound_mix.wav" data-volume="1"></audio>
 <div class="shade"></div>\n{diagram_overlay}
+{footage_overlay}
 <div class="brand">CINEFORGE DOCUMENTARY</div>
 <h1 class="title clip" data-start="0.35" data-duration="4.4" data-track-index="2">{title}</h1>
 <div class="rule clip" data-start="0.35" data-duration="4.4" data-track-index="2"></div>
