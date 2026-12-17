@@ -83,7 +83,7 @@ if key:
         "logline":"one sentence documentary premise",
         "visual_style":"coherent visual direction",
         "narration":"spoken documentary narration, paced for the requested duration, vivid but factual, no stage directions",
-        "diagram": {"title":"short process title","nodes":["first stage","second stage","third stage"],"start_seconds":3,"duration_seconds":5} or null,
+        "diagram": {"title":"short process title","nodes":["first stage","second stage","third stage"],"start_seconds":3,"duration_seconds":5},
         "palette":["three color names"],
         "shots":[
             {"name":"shot title","visual":"specific visible composition","action":"what moves","camera":"camera framing and movement","environment":"specific 3D environment details","lighting":"specific light design"}
