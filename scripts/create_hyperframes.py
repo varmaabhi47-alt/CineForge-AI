@@ -10,8 +10,11 @@ os.makedirs(root, exist_ok=True)
 for source, target in [
     ("output/cineforge-base.mp4", os.path.join(root, "base.mp4")),
     ("output/narration.wav", os.path.join(root, "narration.wav")),
+    ("output/diagram.mp4", os.path.join(root, "diagram.mp4")),
 ]:
     if not os.path.isfile(source):
+        if source.endswith("diagram.mp4"):
+            continue
         raise FileNotFoundError(source)
     shutil.copy2(source, target)
 
@@ -47,14 +50,14 @@ video{{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}}
 .rule{{position:absolute;left:82px;bottom:125px;width:170px;height:5px;background:#d7a56b}}
 .chapter{{position:absolute;left:82px;bottom:65px;display:flex;align-items:center;gap:22px;font-size:25px;text-shadow:0 2px 15px #000}}
 .chapter span{{font-size:15px;letter-spacing:4px;color:#e4b77f;font-weight:700}}
-.chapter b{{font-weight:600;letter-spacing:.4px}}
+.chapter b{{font-weight:600;letter-spacing:.4px}}\n.diagram{{mix-blend-mode:screen;pointer-events:none}}
 </style>
 </head>
 <body>
 <div id="stage" data-composition-id="cineforge-film" data-start="0" data-width="1920" data-height="1080">
 <video class="clip" data-start="0" data-duration="{duration}" data-track-index="0" src="base.mp4" muted playsinline></video>
 <audio class="clip" data-start="0" data-duration="{duration}" data-track-index="1" src="narration.wav" data-volume="1"></audio>
-<div class="shade"></div>
+{diagram_overlay}\n<div class="shade"></div>
 <div class="brand">CINEFORGE DOCUMENTARY</div>
 <h1 class="title clip" data-start="0.35" data-duration="4.4" data-track-index="2">{title}</h1>
 <div class="rule clip" data-start="0.35" data-duration="4.4" data-track-index="2"></div>
