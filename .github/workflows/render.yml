@@ -129,5 +129,6 @@ jobs:
             output/scene_plan.json
             output/voice_manifest.json
             output/model_manifest.json
+            output/diagram_manifest.json
           if-no-files-found: error
           retention-days: 7
