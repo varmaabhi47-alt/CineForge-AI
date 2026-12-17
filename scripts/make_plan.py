@@ -4,11 +4,27 @@ PROMPT = os.getenv("PROMPT", "A mysterious artifact discovered in a forgotten pl
 DURATION = max(5, min(30, int(os.getenv("DURATION", "10"))))
 TOPIC = " ".join(PROMPT.split()[:7]).strip(" .") or "an extraordinary discovery"
 
+def fallback_narration():
+    target_words = max(10, int(DURATION * 2.0))
+    beats = [
+        f"Today, we explore {TOPIC}.",
+        "What begins as a mystery reveals a story shaped by hidden details and surprising scale.",
+        "As we move closer, each feature offers a new clue about how this world works.",
+        "The wider view reveals connections that are impossible to see from a distance.",
+        "And by the end, the discovery is no longer just an image. It is a story we can begin to understand."
+    ]
+    result = []
+    for beat in beats:
+        if len(" ".join(result).split()) >= target_words:
+            break
+        result.append(beat)
+    return " ".join(result)
+
 FALLBACK = {
     "title": TOPIC.title()[:70],
     "logline": "A cinematic documentary-style visual journey from mystery to revelation.",
     "visual_style": "grounded cinematic 3D documentary",
-    "narration": (f"Today, we explore {TOPIC}. A closer look reveals a story worth discovering." if DURATION <= 10 else f"Today, we explore {TOPIC}. What begins as a question becomes a journey into the details, the scale, and the hidden forces behind this discovery. The closer we look, the more the story reveals."),
+    "narration": fallback_narration(),
     "palette": ["deep teal", "warm amber", "charcoal"],
     "shots": [
         {"name":"Establishing reveal","visual":"A vast atmospheric environment establishes scale and mystery around the subject.","action":"Slow atmospheric movement reveals the location.","camera":"wide push-in","environment":"layered distant silhouettes, atmospheric haze and a detailed ground plane","lighting":"cool dawn light with a warm horizon rim"},
