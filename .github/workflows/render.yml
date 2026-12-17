@@ -74,20 +74,18 @@ jobs:
           HDRI_PID=$!
           python3 scripts/fetch_models.py > output/polyhaven_model.log 2>&1 &
           MODEL_PID=$!
+          python3 scripts/fetch_footage.py > output/footage_discovery.log 2>&1 &
+          FOOTAGE_PID=$!
           python3 scripts/make_plan.py
           wait "$HDRI_PID" || cat output/polyhaven_hdri.log
           wait "$MODEL_PID" || cat output/polyhaven_model.log
+          wait "$FOOTAGE_PID" || cat output/footage_discovery.log
           cat output/polyhaven_hdri.log
           cat output/polyhaven_model.log
+          cat output/footage_discovery.log
           echo '{}' > output/model_manifest.json
           echo '{}' > output/diagram_manifest.json
           if [ -f assets/polyhaven/model_manifest.json ]; then cp assets/polyhaven/model_manifest.json output/model_manifest.json; fi
-      - name: Discover documentary footage with item-level rights checks
-        env:
-          PROMPT: ${{ inputs.prompt }}
-        run: |
-          python3 -m py_compile scripts/fetch_footage.py
-          python3 scripts/fetch_footage.py
       - name: Render animation while prefetching Kokoro models
         env:
           MODE: ${{ inputs.mode }}
