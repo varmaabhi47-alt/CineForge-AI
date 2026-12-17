@@ -1,0 +1,5 @@
+kokoro-onnx
+soundfile
+scenedetect==0.7.4
+opencv-python-headless
+numpy
