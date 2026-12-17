@@ -1,50 +1,62 @@
 # CineForge AI
-Phone-first AI-directed documentary animation studio, orchestrated on GitHub Actions.
 
-## Integration-first production stack
+Phone-first documentary video production, orchestrated on free GitHub Actions runners. The pipeline connects specialist open-source tools instead of attempting to build a renderer, voice model, editor and vision system from scratch.
 
-CineForge uses proven open-source projects as its engines. Custom code is limited to adapters that connect them and project-specific planning where no suitable existing tool covers the job.
+## Production pipeline
 
-| Production stage | Integrated project | Role |
-|---|---|---|
-| AI production workflow | OpenMontage patterns | Stage-based research, script, scene plan, asset selection and quality gates; selected practices are reused without copying its entire agent application. |
-| 3D animation | Blender | Subject animation, environments, lighting and camera work. |
-| Environment assets | Poly Haven | Official semantic search retrieves a prompt-matched CC0 glTF model plus a relevant CC0 HDRI when available; Blender imports the model and the workflow records provenance. |
-| Narration | Kokoro-82M ONNX | Open-weight neural voice synthesis; quantized ONNX model and voice pack are downloaded during the render. |
-| Scientific diagrams | Manim Community | Conditional process/mechanism diagrams, rendered only when the director identifies a genuine explanatory need. |\n| Motion graphics and editorial composition | HyperFrames | HTML/CSS/seekable animation composition, chapter overlays, Manim diagram compositing and final MP4 rendering. |
-| Encoding and validation | FFmpeg / ffprobe | Media encoding, fallback narration mux, stream inspection and full decode validation. |
+1. **Director / storyboard** — Gemini when configured, otherwise the deterministic fallback in `scripts/make_plan.py`.
+2. **Footage research and rights gate** — `scripts/fetch_footage.py` searches NASA Image and Video Library, Wikimedia Commons and the Prelinger collection in Internet Archive.
+3. **3D production** — Blender renders the designed shots; Poly Haven supplies optional CC0 HDRIs and prompt-matched 3D assets.
+4. **Narration and sound** — Kokoro ONNX creates narration. `scripts/sound_design.py` adds original synthesized ambience and optional audio files with a complete adjacent licence sidecar.
+5. **Editorial composition** — HyperFrames combines the Blender master, approved documentary insert (when one passes the rights gate), Manim diagram, titles, chapters and mixed soundtrack. FFmpeg is the logged fallback.
+6. **Automated QC** — PySceneDetect and OpenCV inspect scene changes and sampled-frame motion; ffprobe and FFmpeg check stream presence, duration, resolution and full decode. The final gate rejects technical failures and writes a machine-readable report.
 
-## Render workflow
+## Footage rights policy (fail closed)
 
-1. Director creates a shot plan and spoken narration (Gemini when its Actions secret is configured; deterministic fallback otherwise).
-2. Poly Haven semantic model search and HDRI retrieval are attempted. A network/API failure or weak model match falls back to procedural geometry/world lighting.
-3. Blender renders the animation on a GitHub-hosted CPU runner.
-4. Kokoro generates narration locally on the runner. If it cannot produce audio, the workflow stops rather than silently shipping a mute video.
-5. If a scientific process diagram is useful, Manim Community renders it as a specialist insert; otherwise Manim is not installed.\n6. HyperFrames composes the rendered footage, narration, title, chapter overlays and optional diagram insert. If HyperFrames itself fails, FFmpeg provides a clearly logged narration-only composition fallback.
-7. ffprobe checks for an audio stream and FFmpeg decodes the final MP4 before it is uploaded.
+- **NASA:** the general NASA media policy is not proof that every item is clear. CineForge downloads only when the individual item's metadata explicitly identifies public-domain status and no third-party/copyrighted-content warning is found. Otherwise it records the candidate for manual review and does not download it. Inspect identifiable people, logos, embedded music and third-party elements before publication.
+- **Wikimedia Commons:** only files with clear creator, licence URL and an allowlisted licence (public domain, CC0 or CC BY) are downloaded automatically. CC BY attribution is recorded. Other licences or incomplete metadata are held for review.
+- **Internet Archive:** search is limited to the Prelinger collection. Download requires item-level public-domain or CC0 metadata; the general Archive catalogue is not treated as reusable by default.
+- Each candidate is recorded in `output/footage_manifest.json` with source, licence, creator, attribution, local path and review status. Only `approved` records are eligible for the edit. This is an automated screening gate, not a legal opinion; final editorial review remains necessary.
+
+Official guidance: [NASA media usage guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/), [Wikimedia Commons reuse guide](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia/en), [Prelinger Archive rights](https://archivesupport.zendesk.com/hc/en-us/articles/360004715031-Prelinger-Archive).
+
+## Sound rights and mixing
+
+Kokoro narration is mixed with an original synthesized ambience bed. Optional sound effects/music may be placed in `assets/audio/` with a matching `.license.json` sidecar containing `license`, `creator`, `source_url` and `license_url`. The automatic allowlist is CC0, Public Domain, CC BY 3.0 and CC BY 4.0. Files without complete sidecars or with NC/ND/unknown terms are excluded. The sidecar is a provenance declaration supplied with the asset; it is not independent proof of ownership, so check the original asset page before adding it.
+
+The mix is created by FFmpeg with dialogue compression, background ambience, loudness normalization and peak limiting. Output and layer provenance are saved in `output/sound_manifest.json`.
+
+## Automated quality gate
+
+- PySceneDetect records detected cuts and scene timings in `output/scene_qc.csv`.
+- OpenCV samples frames and calculates a near-static interval ratio to flag frozen or suspiciously repetitive sequences.
+- ffprobe checks audio/video streams, resolution and duration.
+- FFmpeg fully decodes the final MP4; decode errors reject the render.
+- The machine-readable result is `output/quality_report.json`. Fewer detected cuts are a warning rather than an automatic failure because continuous camera moves can be a deliberate editorial choice.
+- RAFT is intentionally not installed by default: it adds a large model/runtime burden and requires a selected checkpoint. It can be added later as an opt-in deeper motion diagnostic.
+
+Automated checks detect technical defects and suspicious motion patterns; they do not certify that a shot is beautiful, factually accurate or artistically convincing. A human review of the final MP4 remains important.
 
 ## Run
 
-1. Add GEMINI_API_KEY as an Actions secret if desired; the rest of the workflow has no paid API dependency.
-2. Enable GitHub Actions and GitHub Pages.
-3. Open Actions → CineForge Render → Run workflow. Start with Preview and a short duration.
-4. Download cineforge-final.mp4 from the run's Artifacts section.
+1. Add `GEMINI_API_KEY` as a GitHub Actions secret if desired. Without it, the deterministic storyboard fallback is used.
+2. Open GitHub → Actions → **CineForge Render** → **Run workflow**.
+3. Start with **Preview** and a short duration, then inspect the output artifact and QC report.
+4. For final output, run **Final** after reviewing the preview.
 
-## Cost and limitations
+## Cost and limits
 
-No paid resources, paid APIs, GPU rentals, or automatic billing are configured. All model downloads are from public repositories/releases and use free GitHub-hosted CPU compute. GitHub Actions usage limits still apply. The Kokoro model and voice pack add a one-time download cost to each uncached runner. HyperFrames renders using headless Chromium and FFmpeg and can increase CPU/time requirements. 1080p Blender renders can be slow on CPU.
+No paid APIs, GPU rentals, paid servers or automatic billing are configured. The workflow uses free GitHub-hosted CPU runners and public APIs. API availability and GitHub Actions usage limits still apply. Blender final rendering can be slow on CPU. Kokoro model files are downloaded during a run. Optional audio is supplied by the user with rights metadata; no paid music subscription is required.
 
-A successful workflow and an inspected playable MP4 are required before a render is considered complete. This pipeline now has better narration and editorial composition, but that alone does not guarantee Fern-level visual quality: high-quality subject assets, detailed animation and shot design remain the next major quality bottlenecks.
+## Main components
 
-## Why not install every project?
+- Blender — 3D scene construction and rendering.
+- Poly Haven — CC0 models and HDRIs.
+- NASA Image and Video Library / Wikimedia Commons / Prelinger — documentary footage candidates subject to the rights gate.
+- Kokoro ONNX — narration.
+- Manim Community — optional scientific diagrams.
+- HyperFrames — editorial composition and motion graphics.
+- FFmpeg / ffprobe — audio mixing, encoding and media validation.
+- PySceneDetect / OpenCV — shot and motion diagnostics.
 
-We select one strong tool per production job and connect them. Installing multiple competing renderers or desktop apps into a headless GitHub Actions workflow adds dependencies without improving the film. OpenMontage is a large agent-first production system with optional paid providers and GPU-local paths; we reuse its stage/quality-gate approach. Smashcut informs staged preview/final rendering. Blender AI Bridge is not installed because it expects a live Blender connection, while this project renders headlessly. Motion Canvas is not installed as a parallel general-purpose motion-graphics renderer because HyperFrames already owns that role; it can be reconsidered if a specific capability gap appears. NASA media is not automatically downloaded into films yet: each asset needs item-level rights, music/audio exclusions and attribution checks before automated use.
-
-## Licenses and provenance
-
-- HyperFrames: Apache-2.0.\n- Manim Community: MIT.
-- Kokoro-82M weights: Apache-2.0; ONNX runtime adapter: see its upstream license.
-- Poly Haven models and HDRIs: CC0; the source and asset ID are recorded in output/model_manifest.json and the asset manifest when retrieval succeeds.
-- Blender and FFmpeg retain their respective upstream licenses.
-
-Review upstream project and model/asset licenses before redistributing a packaged CineForge build or generated assets. Never commit API keys; use GitHub Actions secrets.
+No API keys should be committed to the repository. Use GitHub Actions secrets.
