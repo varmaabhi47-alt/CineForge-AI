@@ -29,7 +29,12 @@ jobs:
       - name: Install Blender and FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg
+          sudo apt-get install -y blender ffmpeg libegl1 libgl1
+      - name: Fetch optional Poly Haven CC0 environment asset
+        env:
+          PROMPT: ${{ inputs.prompt }}
+        run: |
+          python3 scripts/fetch_assets.py
       - name: Validate Blender scene script and render engine
         run: |
           blender -b --python-expr 'import bpy; source=open("scripts/build_scene.py", encoding="utf-8").read(); compile(source, "scripts/build_scene.py", "exec"); ids={item.identifier for item in bpy.context.scene.render.bl_rna.properties["engine"].enum_items}; engine="BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in ids else "BLENDER_EEVEE"; bpy.context.scene.render.engine=engine; print("Blender compatibility OK:", bpy.app.version_string, engine)'
