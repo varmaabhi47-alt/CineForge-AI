@@ -36,6 +36,7 @@ jobs:
           PROMPT: ${{ inputs.prompt }}
           DURATION: ${{ inputs.duration }}
         run: |
+          python3 -m py_compile scripts/make_plan.py
           mkdir -p output
           python3 scripts/make_plan.py
       - name: Render animation
