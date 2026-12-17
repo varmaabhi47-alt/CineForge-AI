@@ -57,6 +57,7 @@ jobs:
           python3 -m py_compile scripts/make_plan.py
           mkdir -p output
           python3 scripts/make_plan.py
+          echo '{}' > output/model_manifest.json
           if [ -f assets/polyhaven/model_manifest.json ]; then cp assets/polyhaven/model_manifest.json output/model_manifest.json; fi
       - name: Render animation
         env:
