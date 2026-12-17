@@ -9,7 +9,7 @@ CineForge uses proven open-source projects as its engines. Custom code is limite
 |---|---|---|
 | AI production workflow | OpenMontage patterns | Stage-based research, script, scene plan, asset selection and quality gates; selected practices are reused without copying its entire agent application. |
 | 3D animation | Blender | Subject animation, environments, lighting and camera work. |
-| Environment assets | Poly Haven | Official API retrieves a relevant CC0 HDRI when available; Blender loads it and the workflow records provenance. |
+| Environment assets | Poly Haven | Official semantic search retrieves a prompt-matched CC0 glTF model plus a relevant CC0 HDRI when available; Blender imports the model and the workflow records provenance. |
 | Narration | Kokoro-82M ONNX | Open-weight neural voice synthesis; quantized ONNX model and voice pack are downloaded during the render. |
 | Motion graphics and editorial composition | HyperFrames | HTML/CSS/seekable animation composition, chapter overlays and final MP4 rendering. |
 | Encoding and validation | FFmpeg / ffprobe | Media encoding, fallback narration mux, stream inspection and full decode validation. |
@@ -17,7 +17,7 @@ CineForge uses proven open-source projects as its engines. Custom code is limite
 ## Render workflow
 
 1. Director creates a shot plan and spoken narration (Gemini when its Actions secret is configured; deterministic fallback otherwise).
-2. Poly Haven asset retrieval is attempted. A network/API failure falls back to procedural world lighting.
+2. Poly Haven semantic model search and HDRI retrieval are attempted. A network/API failure or weak model match falls back to procedural geometry/world lighting.
 3. Blender renders the animation on a GitHub-hosted CPU runner.
 4. Kokoro generates narration locally on the runner. If it cannot produce audio, the workflow stops rather than silently shipping a mute video.
 5. HyperFrames composes the rendered footage, narration, title and chapter overlays. If HyperFrames itself fails, FFmpeg provides a clearly logged narration-only composition fallback.
@@ -44,7 +44,7 @@ We select one strong tool per production job and connect them. Installing multip
 
 - HyperFrames: Apache-2.0.
 - Kokoro-82M weights: Apache-2.0; ONNX runtime adapter: see its upstream license.
-- Poly Haven assets: CC0; source and asset IDs are recorded in assets/polyhaven/asset_manifest.json when retrieval succeeds.
+- Poly Haven models and HDRIs: CC0; the source and asset ID are recorded in output/model_manifest.json and the asset manifest when retrieval succeeds.
 - Blender and FFmpeg retain their respective upstream licenses.
 
 Review upstream project and model/asset licenses before redistributing a packaged CineForge build or generated assets. Never commit API keys; use GitHub Actions secrets.
