@@ -47,8 +47,11 @@ jobs:
           else
             blender -b -t 2 --python scripts/build_scene.py
           fi
+      - name: Verify rendered frames
+        run: |
+          test -f output/frame_0001.png || { echo "Blender did not produce the expected frame_0001.png"; find output -maxdepth 1 -type f -printf "%f\\n"; exit 1; }
       - name: Encode MP4
-        run: ffmpeg -y -framerate 24 -i output/frame_%05d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart output/cineforge.mp4
+        run: ffmpeg -y -framerate 24 -i output/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart output/cineforge.mp4
       - uses: actions/upload-artifact@v4
         with:
           name: cineforge-${{ inputs.mode }}-${{ github.run_number }}
