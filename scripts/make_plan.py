@@ -60,8 +60,8 @@ def clean_plan(raw):
             clean_diagram = {
                 "title": str(diagram.get("title", "The process"))[:70],
                 "nodes": nodes,
-                "start_seconds": max(0, min(float(diagram.get("start_seconds", 3)), DURATION - 1)),
-                "duration_seconds": max(2, min(float(diagram.get("duration_seconds", 5)), DURATION))
+                "start_seconds": max(0, min(float(diagram.get("start_seconds", 3)), DURATION - 2)),
+                "duration_seconds": max(2, min(float(diagram.get("duration_seconds", 5)), DURATION - max(0, min(float(diagram.get("start_seconds", 3)), DURATION - 2))))
             }
     return {
         "title": str(raw.get("title", "CineForge Film"))[:100],
