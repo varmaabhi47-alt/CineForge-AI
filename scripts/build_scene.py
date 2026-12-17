@@ -113,7 +113,52 @@ def add_cone(name, loc, radius, depth, material, vertices=48):
     o=bpy.context.object; o.name=name; o.data.materials.append(material)
     return o
 
+def add_polyhaven_subject():
+    manifest_path = os.path.join("assets", "polyhaven", "model_manifest.json")
+    if not os.path.exists(manifest_path):
+        return None
+    try:
+        with open(manifest_path, encoding="utf-8") as f:
+            manifest = json.load(f)
+        model_path = manifest.get("model_file", "")
+        if not model_path or not os.path.isfile(model_path):
+            return None
+        if not hasattr(bpy.ops.import_scene, "gltf"):
+            print("glTF importer unavailable; using procedural subject.")
+            return None
+        before = {obj.name for obj in scene.objects}
+        bpy.ops.import_scene.gltf(filepath=model_path)
+        imported = [obj for obj in scene.objects if obj.name not in before]
+        meshes = [obj for obj in imported if obj.type == "MESH"]
+        if not meshes:
+            for obj in imported:
+                bpy.data.objects.remove(obj, do_unlink=True)
+            return None
+        points = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
+        minimum = Vector((min(p.x for p in points), min(p.y for p in points), min(p.z for p in points)))
+        maximum = Vector((max(p.x for p in points), max(p.y for p in points), max(p.z for p in points)))
+        center = (minimum + maximum) * .5
+        extent = max(maximum.x-minimum.x, maximum.y-minimum.y, maximum.z-minimum.z, .001)
+        scale = 4.2 / extent
+        root = bpy.data.objects.new("Poly Haven | " + str(manifest.get("name", "CC0 model")), None)
+        scene.collection.objects.link(root)
+        for obj in imported:
+            world_matrix = obj.matrix_world.copy()
+            obj.parent = root
+            obj.matrix_world = world_matrix
+        root.scale = (scale, scale, scale)
+        target = Vector((0, 0, 1.5))
+        root.location = target - center * scale
+        print("Using Poly Haven CC0 model:", manifest.get("asset_id"), manifest.get("name"))
+        return target
+    except Exception as exc:
+        print("Poly Haven model import failed; using procedural subject:", str(exc))
+        return None
+
 def add_subject(shot, index):
+    imported_target = add_polyhaven_subject()
+    if imported_target is not None:
+        return imported_target
     words = " ".join([plan.get("prompt",""), shot.get("visual",""), shot.get("environment","")]).lower()
     x,y,z = 0,0,1.1
     if any(k in words for k in ("underwater","deep-sea","deep sea","ocean","submerged","under the sea")):
