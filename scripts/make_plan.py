@@ -2,12 +2,13 @@ import json, os, urllib.request
 
 PROMPT = os.getenv("PROMPT", "A mysterious artifact discovered in a forgotten place")
 DURATION = max(5, min(30, int(os.getenv("DURATION", "10"))))
+TOPIC = " ".join(PROMPT.split()[:7]).strip(" .") or "an extraordinary discovery"
 
 FALLBACK = {
-    "title": "The Discovery",
+    "title": TOPIC.title()[:70],
     "logline": "A cinematic documentary-style visual journey from mystery to revelation.",
     "visual_style": "grounded cinematic 3D documentary",
-    "narration": "Every discovery begins with a question. As the unknown slowly comes into view, details reveal a story far larger than we imagined.",
+    "narration": (f"Today, we explore {TOPIC}. A closer look reveals a story worth discovering." if DURATION <= 10 else f"Today, we explore {TOPIC}. What begins as a question becomes a journey into the details, the scale, and the hidden forces behind this discovery. The closer we look, the more the story reveals."),
     "palette": ["deep teal", "warm amber", "charcoal"],
     "shots": [
         {"name":"Establishing reveal","visual":"A vast atmospheric environment establishes scale and mystery around the subject.","action":"Slow atmospheric movement reveals the location.","camera":"wide push-in","environment":"layered distant silhouettes, atmospheric haze and a detailed ground plane","lighting":"cool dawn light with a warm horizon rim"},
