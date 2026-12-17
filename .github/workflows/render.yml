@@ -43,7 +43,7 @@ jobs:
         env:
           PROMPT: ${{ inputs.prompt }}
         run: |
-          python3 -m py_compile scripts/fetch_models.py scripts/create_hyperframes.py
+          python3 -m py_compile scripts/fetch_models.py scripts/create_hyperframes.py scripts/render_diagram.py
           python3 scripts/fetch_models.py
       - name: Validate Blender scene script and render engine
         run: |
