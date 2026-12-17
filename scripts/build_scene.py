@@ -98,7 +98,26 @@ def add_cone(name, loc, radius, depth, material, vertices=48):
 def add_subject(shot, index):
     words = " ".join([plan.get("prompt",""), shot.get("visual",""), shot.get("environment","")]).lower()
     x,y,z = 0,0,1.1
-    if any(k in words for k in ("ship","vessel","boat","submarine")):
+    if any(k in words for k in ("underwater","deep-sea","deep sea","ocean","submerged","under the sea")):
+        add_cube("Ancient submerged foundation",(0,0,.12),(7.5,5.5,.35),stone_mat,.16)
+        add_cube("Central ruin chamber",(0,.45,1.45),(2.5,2.2,2.7),hero_mat,.12)
+        add_cube("Ruin entrance",(0,-.68,1.0),(1.05,.08,1.8),dark_mat,.04)
+        for xx in (-2.25,2.25):
+            for yy in (-1.45,1.7):
+                add_cylinder("Eroded ruin column",(xx,yy,1.55),.28,3.1,stone_mat,24)
+                add_cylinder("Broken column capital",(xx,yy,3.18),.46,.24,hero_mat,24)
+        add_cube("Collapsed lintel",(0,-1.45,3.05),(5.2,.55,.32),stone_mat,.09)
+        for j in range(12):
+            xx=-3.2+(j%4)*2.05
+            yy=-2.0+(j//4)*1.5
+            rock=add_sphere("Seafloor rubble",(xx,yy,.35+(j%3)*.08),.28+(j%2)*.12,stone_mat)
+            rock.scale=(1.5,.8,.65)
+        for j in range(7):
+            xx=-2.8+j*.9
+            fish=add_sphere("Distant fish silhouette",(xx,2.5,1.2+(j%3)*.45),.12,dark_mat)
+            fish.scale=(2.2,.45,.55)
+        x,y,z=0,-.2,1.35
+    elif any(k in words for k in ("ship","vessel","boat","submarine")):
         body=add_cube("Main hull",(0,0,.75),(3.8,.85,.75),hero_mat,.22)
         body.rotation_euler[1]=-.08
         add_cube("Deckhouse",(0,0,1.45),(1.15,.72,.85),stone_mat,.12)
@@ -208,10 +227,17 @@ for i,shot in enumerate(shots):
     camera.keyframe_insert(data_path="rotation_euler",frame=end)
     camera.data.keyframe_insert(data_path="lens",frame=end)
     # Shot lighting is rebuilt as linked, shot-visible lights.
-    for name,loc,power,col,size in [
+    underwater = any(k in (plan.get("prompt","").lower()+" "+shot.get("visual","").lower()) for k in ("underwater","deep-sea","deep sea","ocean","submerged"))
+    light_specs = [
+        ("Key", (4,-4,7),1450,(.18,.62,1),5),
+        ("Rim",(-4,2,4),1500,(.12,.82,1),3),
+        ("Fill",(-3,-4,1),700,(.08,.28,.72),4)
+    ] if underwater else [
         ("Key", (4,-4,7),1450,(.62,.76,1),5),
         ("Warm rim",(-4,2,4),1900,(1,.38,.13),3),
-        ("Fill",(-3,-4,1),650,(.18,.38,.8),4)]:
+        ("Fill",(-3,-4,1),650,(.18,.38,.8),4)
+    ]
+    for name,loc,power,col,size in light_specs:
         bpy.ops.object.light_add(type="AREA",location=loc)
         light=bpy.context.object; light.name=f"Shot {i+1} | {name}"
         light.data.energy=power; light.data.color=col; light.data.shape="DISK"; light.data.size=size
