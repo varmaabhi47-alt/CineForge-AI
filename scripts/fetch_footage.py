@@ -28,8 +28,9 @@ def add(source,title,page,license,license_url,creator,attribution,status,path=No
  creator=creator,attribution=attribution,status=status,local_file=path,note=note))
 # NASA: only download when item metadata itself explicitly says public domain.
 try:
- q=urllib.parse.urlencode({"q":P,"media_type":"video","page_size":8})
- for it in get("https://images-api.nasa.gov/search?"+q).get("collection",{}).get("items",[])[:8]:
+ q=urllib.parse.urlencode({"q":P,"media_type":"video","page_size":5})
+ for it in get("https://images-api.nasa.gov/search?"+q).get("collection",{}).get("items",[])[:5]:
+  if any(x.get("status")=="approved" for x in items): break
   d=(it.get("data") or [{}])[0]; nid=d.get("nasa_id",""); title=d.get("title","NASA clip")
   try:
    loc=get("https://images-api.nasa.gov/metadata/"+urllib.parse.quote(nid)).get("location")
@@ -51,8 +52,9 @@ try:
 except Exception as e:print("NASA source skipped:",e)
 # Commons: accept only clear PD/CC0/CC BY; preserve creator and licence link.
 try:
- params={"action":"query","generator":"search","gsrsearch":"filetype:video "+P,"gsrnamespace":"6","gsrlimit":"12","prop":"imageinfo","iiprop":"url|extmetadata","format":"json"}
+ params={"action":"query","generator":"search","gsrsearch":"filetype:video "+P,"gsrnamespace":"6","gsrlimit":"6","prop":"imageinfo","iiprop":"url|extmetadata","format":"json"}
  for page in get("https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode(params)).get("query",{}).get("pages",{}).values():
+  if any(x.get("status")=="approved" for x in items): break
   info=(page.get("imageinfo") or [{}])[0]; m=info.get("extmetadata") or {}
   def val(k):return re.sub("<[^>]+>","",str((m.get(k) or {}).get("value",""))).strip()
   lic,lu,artist=val("LicenseShortName"),val("LicenseUrl"),val("Artist")
@@ -69,8 +71,9 @@ try:
 except Exception as e:print("Wikimedia source skipped:",e)
 # Internet Archive: Prelinger collection only; item metadata must explicitly say PD or CC0.
 try:
- q=urllib.parse.urlencode({"q":'collection:prelinger AND mediatype:movies AND '+P,"fl[]":["identifier","title"],"rows":8,"output":"json"},doseq=True)
+ q=urllib.parse.urlencode({"q":'collection:prelinger AND mediatype:movies AND '+P,"fl[]":["identifier","title"],"rows":4,"output":"json"},doseq=True)
  for doc in get("https://archive.org/advancedsearch.php?"+q).get("response",{}).get("docs",[]):
+  if any(x.get("status")=="approved" for x in items): break
   ident=doc.get("identifier",""); md=get("https://archive.org/metadata/"+urllib.parse.quote(ident)); m=md.get("metadata",{})
   lu=str(m.get("licenseurl","")); lic=str(m.get("license","")); low=(lu+" "+lic).lower()
   if not any(x in low for x in ("publicdomain","public-domain","creativecommons.org/publicdomain/zero")):
