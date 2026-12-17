@@ -26,13 +26,39 @@ jobs:
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install Blender, FFmpeg and speech dependencies
+      - name: Restore npm tool cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: cineforge-npm-v1-${{ runner.os }}
+      - name: Install only missing system dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y blender ffmpeg libegl1 libgl1 espeak-ng libcairo2-dev libpango1.0-dev pkg-config python3-dev
+          NEED=()
+          for pkg in blender ffmpeg libegl1 libgl1 espeak-ng libcairo2-dev libpango1.0-dev pkg-config python3-dev; do
+            if ! dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q 'install ok installed'; then
+              NEED+=("$pkg")
+            fi
+          done
+          if [ ${#NEED[@]} -gt 0 ]; then
+            sudo apt-get update
+            sudo apt-get install -y "${NEED[@]}"
+          else
+            echo "All system dependencies already present; skipping apt update/install."
+          fi
+          echo "BLENDER_THREADS=$(nproc)" >> "$GITHUB_ENV"
+      - name: Restore Kokoro model cache
+        uses: actions/cache@v4
+        with:
+          path: output/models
+          key: cineforge-kokoro-onnx-v1-${{ runner.os }}
       - name: Fetch optional Poly Haven CC0 environment asset
         env:
           PROMPT: ${{ inputs.prompt }}
@@ -71,9 +97,9 @@ jobs:
           MODE: ${{ inputs.mode }}
         run: |
           if [ "$MODE" = "preview" ]; then
-            blender -b -t 2 --python scripts/build_scene.py -- --preview
+            blender -b --python scripts/build_scene.py -- --preview
           else
-            blender -b -t 2 --python scripts/build_scene.py
+            blender -b --python scripts/build_scene.py
           fi
       - name: Verify rendered frames
         run: |
@@ -95,8 +121,7 @@ jobs:
       - name: Install Kokoro ONNX voice engine
         run: |
           python3 -m venv .venv
-          .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install kokoro-onnx soundfile scenedetect==0.7.4 opencv-python-headless numpy
+          .venv/bin/pip install --disable-pip-version-check -r requirements.txt
       - name: Generate documentary narration with Kokoro
         run: |
           .venv/bin/python -m py_compile scripts/generate_voice.py
