@@ -32,7 +32,7 @@ jobs:
       - name: Install Blender, FFmpeg and speech dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg libegl1 libgl1 espeak-ng
+          sudo apt-get install -y blender ffmpeg libegl1 libgl1 espeak-ng libcairo2-dev libpango1.0-dev pkg-config python3-dev
       - name: Fetch optional Poly Haven CC0 environment asset
         env:
           PROMPT: ${{ inputs.prompt }}
@@ -58,6 +58,7 @@ jobs:
           mkdir -p output
           python3 scripts/make_plan.py
           echo '{}' > output/model_manifest.json
+          echo '{}' > output/diagram_manifest.json
           if [ -f assets/polyhaven/model_manifest.json ]; then cp assets/polyhaven/model_manifest.json output/model_manifest.json; fi
       - name: Render animation
         env:
@@ -73,6 +74,18 @@ jobs:
           test -f output/frame_0001.png || { echo "Blender did not produce the expected frame_0001.png"; find output -maxdepth 1 -type f -printf "%f\\n"; exit 1; }
       - name: Encode Blender animation master
         run: ffmpeg -y -framerate 24 -i output/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart output/cineforge-base.mp4
+      - name: Render optional scientific diagrams with Manim Community
+        run: |
+          if python3 -c "import json; p=json.load(open('output/scene_plan.json')); raise SystemExit(0 if p.get('diagram') else 1)"; then
+            python3 -m venv .manim-venv
+            if .manim-venv/bin/pip install --upgrade pip manim && .manim-venv/bin/python scripts/render_diagram.py; then
+              echo "Manim diagram rendered and ready for HyperFrames."
+            else
+              echo "Manim unavailable for this run; continuing without the optional diagram."
+            fi
+          else
+            echo "No scientific diagram requested; Manim is not installed."
+          fi
       - name: Install Kokoro ONNX voice engine
         run: |
           python3 -m venv .venv
